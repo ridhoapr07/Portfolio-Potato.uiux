@@ -1,0 +1,235 @@
+:root {
+  color-scheme: dark;
+  --ink: #fff0d8;
+  --card: #2b2146;
+  --hot: #ffb347;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: #050817;
+  color: var(--ink);
+  font:
+    500 17px/1.4 'Baloo 2',
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+}
+main {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+}
+#c {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+button {
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+.ui {
+  transition: opacity 0.35s;
+}
+.off {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#start {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 190px;
+  height: 58px;
+  margin: 62px 0 0 -95px;
+  padding: 0;
+  color: #3d200c;
+  font-size: 22px;
+  font-weight: 800;
+  transition:
+    transform 0.2s,
+    opacity 0.35s;
+}
+#start:hover {
+  transform: scale(1.05);
+}
+#start:active {
+  transform: scale(0.97);
+}
+#start canvas {
+  position: absolute;
+  left: -26px;
+  top: -26px;
+  width: 242px;
+  height: 110px;
+  pointer-events: none;
+}
+#start span {
+  position: relative;
+  text-shadow: 0 1px 0 #f3d08e;
+}
+#foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 16px 66px;
+  text-align: center;
+}
+#foot p {
+  margin: 0 auto 12px;
+  width: fit-content;
+  padding: 8px 18px;
+  border-radius: 12px;
+  background: #17132fd9;
+  font-weight: 700;
+}
+#foot p:empty,
+#foot h2:empty {
+  display: none;
+}
+#foot h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-shadow: 0 1px 8px #0c0a22;
+}
+#act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+#act button,
+#act a {
+  min-height: 48px;
+  padding: 4px 22px;
+  border-radius: 12px;
+  background: var(--hot);
+  color: #33180a;
+  font-size: 18px;
+}
+#act .alt {
+  background: var(--card);
+  color: var(--ink);
+}
+#steps {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: 8px;
+  padding: 3px;
+  background: #17132fd9;
+  border-radius: 13px;
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+}
+#steps button {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+  border-radius: 10px;
+}
+#steps button[aria-current='step'] {
+  background: #4a3a78;
+}
+#vig {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 48%, transparent 48%, #02040ea8 100%);
+}
+#load {
+  position: absolute;
+  inset: auto 0 30%;
+  text-align: center;
+  font-weight: 700;
+}
+@media (max-width: 480px) {
+  #steps button {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+#act a {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  text-decoration: none;
+}
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-height: 44px;
+  max-width: 46vw;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #2b2146dd;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Isi proyek sudah terbaca di layar laptop; di layar kecil ceritanya ditulis ulang di bawah */
+#foot.detail h2,
+#foot.detail p {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 480px) {
+  #foot.detail p:not(:empty) {
+    position: static;
+    width: fit-content;
+    height: auto;
+    padding: 8px 18px;
+    clip-path: none;
+    font-weight: 500;
+  }
+}
+#fallback {
+  height: 100%;
+  overflow: auto;
+  padding: 48px 24px;
+  max-width: 640px;
+  margin: auto;
+}
+#fallback a {
+  color: var(--hot);
+}
+#fallback li {
+  margin-bottom: 16px;
+}

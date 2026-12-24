@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kebun Ridho</title>
+    <meta
+      name="description"
+      content="Portfolio interaktif: jelajahi desa di malam hari, masuk ke greenhouse, dan pilih kentang untuk melihat proyek."
+    />
+    <meta name="theme-color" content="#050817" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main>
+      <canvas id="c" aria-hidden="true"></canvas>
+      <div id="vig"></div>
+      <button id="start" type="button" class="ui off">
+        <canvas aria-hidden="true"></canvas><span>Start playing</span>
+      </button>
+      <section id="foot" class="ui off" aria-live="polite">
+        <h2 id="ttl"></h2>
+        <p id="txt"></p>
+        <div id="act"></div>
+      </section>
+      <nav id="steps" aria-label="Lompat ke adegan"></nav>
+      <div id="load" role="status">Menyalakan lampu desa…</div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
