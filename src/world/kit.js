@@ -462,6 +462,8 @@ export const inst = (scene, geo, mat, list, shadow = false) => {
   });
   I.castShadow = shadow;
   I.receiveShadow = shadow;
+  if (mat.userData.lit?.far)
+    I.renderOrder = mat.userData.lit.leafy && mat.alphaTest ? DRAW_ORDER.leaves : DRAW_ORDER.village;
   scene.add(I);
   return I;
 };
@@ -477,6 +479,8 @@ export const instGrid = (scene, geo, mat, list, cell) => {
 };
 // Versi ringan sebuah material untuk benda di luar halaman, yang selalu terlihat dari jauh
 const farMaterials = new Map();
+// Urutan gambar dari yang biasanya paling depan, supaya bagian yang tertutup tidak dihitung percuma
+export const DRAW_ORDER = { yard: 0, village: 1, leaves: 2, ground: 3, sky: 4 };
 export const farMaterial = (m) => {
   if (m.isMeshBasicMaterial) return m;
   if (!farMaterials.has(m)) {

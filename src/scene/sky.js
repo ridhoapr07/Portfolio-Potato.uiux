@@ -1,5 +1,5 @@
 // Langit malam: gradasi, bintang, bulan, dan awan tipis di bawah kamera.
-import { THREE, V, rnd, rr, paint } from '../world/kit.js';
+import { THREE, V, rnd, rr, paint, DRAW_ORDER } from '../world/kit.js';
 import { calm } from '../app/motion.js';
 import { addGlowPoints } from './sprites.js';
 
@@ -98,7 +98,9 @@ function addClouds(scene) {
 export function buildSky(scene) {
   const sky = new THREE.Group();
   scene.add(sky);
-  sky.add(buildDome());
+  const dome = buildDome();
+  dome.renderOrder = DRAW_ORDER.sky;
+  sky.add(dome);
   addStars(sky);
   addMoon(sky);
   const clouds = addClouds(scene);

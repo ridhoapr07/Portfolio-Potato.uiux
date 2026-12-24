@@ -31,14 +31,20 @@ function addLights(scene) {
   lamp('#ffa655', 7, 9, -10.6, 2.3, -1.2); // kandang ayam
 }
 
-// Tingkat kualitas, dari yang paling tajam. pixels = jumlah piksel maksimum yang digambar.
+// Tingkat kualitas, dari yang paling tajam. Angkanya jumlah piksel maksimum yang digambar.
+//   still   saat adegan diam dan pengunjung melihat detailnya
+//   moving  saat kamera bergerak; gambar yang lebih kecil tidak terlihat, tapi gerakannya lebih lancar
+//   half    adegan diam cukup digambar setiap dua frame
 const QUALITY = [
-  { pixels: 2.6e6, msaa: 4, glow: true },
-  { pixels: 1.5e6, msaa: 4, glow: true },
-  { pixels: 1.0e6, msaa: 2, glow: true },
-  { pixels: 0.7e6, msaa: 2, glow: true },
-  { pixels: 0.5e6, msaa: 0, glow: false },
+  { still: 4.2e6, moving: 4.2e6 },
+  { still: 2.6e6, moving: 1.6e6 },
+  { still: 2.1e6, moving: 1.1e6 },
+  { still: 2.1e6, moving: 0.8e6, half: true },
 ];
+// Batas bawah ketajaman dibanding layar aslinya, selambat apa pun perangkatnya
+const MIN_SHARPNESS = { still: 0.75, moving: 0.45 };
+// Tinggi gambar untuk bloom. Dipatok supaya lebar pendar lampu sama di semua layar, dan jauh lebih ringan.
+const BLOOM_HEIGHT = 720;
 
 // GPU yang menyatu dengan prosesor (umum di laptop dan HP) langsung mulai satu tingkat lebih ringan
 function isSharedGpu(renderer) {
@@ -66,6 +72,11 @@ export function createStage(canvas) {
     new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }),
   );
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.55, 1);
+  const setBloomSize = bloom.setSize.bind(bloom);
+  bloom.setSize = (width, height) => {
+    const scale = Math.min(1, BLOOM_HEIGHT / height);
+    setBloomSize(Math.round(width * scale), Math.round(height * scale));
+  };
   // Satu piksel pantulan yang luar biasa terang bisa memutihkan seluruh layar lewat bloom, jadi dibatasi
   const highPass = bloom.materialHighPassFilter;
   highPass.fragmentShader = highPass.fragmentShader.replace(
@@ -79,16 +90,14 @@ export function createStage(canvas) {
 
   const size = { width: 0, height: 0 };
   let level = isSharedGpu(renderer) ? 1 : 0;
+  let moving = false;
   function applyQuality() {
-    const { pixels, msaa, glow } = QUALITY[level],
-      { width, height } = size,
-      ratio = Math.min(devicePixelRatio, 2, Math.sqrt(pixels / (width * height)));
-    for (const target of [composer.renderTarget1, composer.renderTarget2]) {
-      if (target.samples === msaa) continue;
-      target.samples = msaa;
-      target.dispose();
-    }
-    bloom.enabled = glow;
+    const { width, height } = size,
+      mode = moving ? 'moving' : 'still',
+      sharpest = Math.min(devicePixelRatio, 2),
+      budget = Math.sqrt(QUALITY[level][mode] / (width * height)),
+      ratio = Math.min(sharpest, Math.max(budget, sharpest * MIN_SHARPNESS[mode]));
+    if (ratio === renderer.getPixelRatio() && canvas.width === Math.floor(width * ratio)) return;
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     composer.setPixelRatio(ratio);
@@ -105,17 +114,17 @@ export function createStage(canvas) {
   // Turunkan ketajaman selangkah kalau mayoritas frame terlalu lambat. Median dipakai supaya
   // satu frame yang tersendat tidak dihitung.
   let samples = [],
-    settling = 0;
+    settling = 90; // detik pertama setelah loading selalu tersendat, jadi tidak dinilai
   function adaptQuality(ms) {
     if (ms > 400 || document.hidden || level === QUALITY.length - 1) return;
     if (settling > 0) return void settling--;
     samples.push(ms);
-    if (samples.length < 24) return;
-    const median = samples.sort((a, b) => a - b)[12];
+    if (samples.length < 40) return;
+    const median = samples.sort((a, b) => a - b)[20];
     samples = [];
-    if (median <= 22) return;
-    level = Math.min(QUALITY.length - 1, level + (median > 45 ? 2 : 1));
-    settling = 6;
+    if (median <= 24) return;
+    level = Math.min(QUALITY.length - 1, level + (median > 40 ? 2 : 1));
+    settling = 10;
     applyQuality();
   }
 
@@ -127,7 +136,16 @@ export function createStage(canvas) {
     await ready;
   }
 
-  let frame = 0;
+  function setMoving(value) {
+    if (moving === value) return;
+    moving = value;
+    samples = [];
+    settling = Math.max(settling, 4);
+    applyQuality();
+  }
+
+  let frame = 0,
+    ticks = 0;
   return {
     renderer,
     scene,
@@ -135,6 +153,8 @@ export function createStage(canvas) {
     resize,
     compile,
     adaptQuality,
+    setMoving,
+    shouldSkipFrame: () => Boolean(QUALITY[level].half) && !moving && ticks++ % 2 === 1,
     render(cameraHeight) {
       scene.fog.near = 34 + cameraHeight * 1.25;
       scene.fog.far = 190 + cameraHeight * 1.6;
