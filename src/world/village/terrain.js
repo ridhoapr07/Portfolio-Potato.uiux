@@ -1,5 +1,5 @@
 // Permukaan desa: tanah lukis (sawah, jalan, halaman), sungai, dan jembatan.
-import { THREE, rnd, rr, any, paint, LM, addLight, lit, box, Kit, placeFar } from '../kit.js';
+import { THREE, rnd, rr, any, paint, LM, addLight, lit, box, Kit, placeFar, DRAW_ORDER } from '../kit.js';
 import { FIELDS, height } from './layout.js';
 
 export function buildTerrain(scene, layout) {
@@ -122,6 +122,7 @@ export function buildTerrain(scene, layout) {
     gg,
     lit(new THREE.MeshLambertMaterial({ map }), { ground: 1, top: 3, far: 1 }),
   );
+  ground.renderOrder = DRAW_ORDER.ground;
   scene.add(ground);
   {
     const pos = [],

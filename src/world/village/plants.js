@@ -3,7 +3,7 @@ import { THREE, rnd, rr, any, cyl, ball, Kit, instGrid, placeFar, farMaterial, w
 import { height, yard } from './layout.js';
 
 const TREE_CELL = 60,
-  DETAIL_DISTANCE = 40;
+  DETAIL_DISTANCE = 60;
 
 export function buildPlants(scene, layout, lamps, foliage) {
   const { roadD, wetD, field, inYard, homes } = layout;

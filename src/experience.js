@@ -115,6 +115,7 @@ export async function startExperience(setStatus) {
     glows.update(height);
     sky.update(time, camera);
     U.uT.value = calm ? 0 : time;
+    stage.setMoving(state.busy);
     stage.render(height);
   }
 
@@ -139,6 +140,7 @@ export async function startExperience(setStatus) {
 
   let last = performance.now();
   stage.renderer.setAnimationLoop((now) => {
+    if (stage.shouldSkipFrame()) return;
     stage.adaptQuality(now - last);
     const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
     last = now;
@@ -147,5 +149,5 @@ export async function startExperience(setStatus) {
 
   // Pegangan untuk pengujian; tidak ikut ke versi produksi
   if (import.meta.env.MODE !== 'production')
-    window.sketch = { step, renderer: stage.renderer, scene, camera, state, ...actions };
+    window.sketch = { step, stage, renderer: stage.renderer, scene, camera, state, ...actions };
 }
