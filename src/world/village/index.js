@@ -14,7 +14,15 @@ export function buildVillage(scene) {
   const houses = buildHouses(scene, layout);
   const street = buildStreetLamps(scene, layout);
   const foliage = createFoliage();
-  const { trunks } = buildPlants(scene, layout, street.lamps, foliage);
+  const { trunks, updateTrees } = buildPlants(scene, layout, street.lamps, foliage);
   const { rice } = buildFields(scene, layout);
-  return { foliage, trunks, rice, smoke: houses.smoke, homeGlows: houses.glows, lampGlows: street.glows };
+  return {
+    foliage,
+    trunks,
+    updateTrees,
+    rice,
+    smoke: houses.smoke,
+    homeGlows: houses.glows,
+    lampGlows: street.glows,
+  };
 }

@@ -1,6 +1,9 @@
 // Pohon, kelapa, pisang, dan semak.
-import { THREE, rnd, rr, any, cyl, ball, Kit, inst, placeMany } from '../kit.js';
+import { THREE, rnd, rr, any, cyl, ball, Kit, instGrid, placeFar, farMaterial, withSeed } from '../kit.js';
 import { height, yard } from './layout.js';
+
+const TREE_CELL = 60,
+  DETAIL_DISTANCE = 40;
 
 export function buildPlants(scene, layout, lamps, foliage) {
   const { roadD, wetD, field, inYard, homes } = layout;
@@ -68,24 +71,39 @@ export function buildPlants(scene, layout, lamps, foliage) {
     -0.7,
   );
   const yOf = (t) => height(t.x, t.z) - 0.05;
-  const trunks = placeMany(
-    scene,
-    tk,
-    spots.map((t) => ({ p: [t.x, yOf(t), t.z], r: t.r, s: t.s })),
+  const trunks = tk.build().flatMap((part) =>
+    instGrid(
+      scene,
+      part.geo,
+      farMaterial(part.mat),
+      spots.map((t) => ({ p: [t.x, yOf(t), t.z], r: t.r, s: t.s })),
+      TREE_CELL,
+    ),
   );
+  const farLeaf = farMaterial(leafM),
+    farCore = farMaterial(coreM),
+    crowns = [];
   SH.forEach((sh, v) => {
     const l = spots.filter((_, i) => i % 3 === v);
-    inst(
+    // Dari jauh, tajuk memakai lebih sedikit daun yang lebih besar
+    const detailed = crown(52, sh, 1.25),
+      simple = withSeed(7 + v, () => crown(16, sh, 2.1));
+    for (const mesh of instGrid(
       scene,
-      crown(52, sh, 1.25),
-      leafM,
+      detailed,
+      farLeaf,
       l.map((t) => ({ p: [t.x, yOf(t), t.z], r: t.r, s: t.s, c: t.c })),
-    );
-    inst(
+      TREE_CELL,
+    )) {
+      mesh.computeBoundingSphere();
+      crowns.push({ mesh, detailed, simple, bounds: mesh.boundingSphere });
+    }
+    instGrid(
       scene,
       core(sh),
-      coreM,
+      farCore,
       l.map((t) => ({ p: [t.x, yOf(t), t.z], r: t.r, s: t.s, c: new THREE.Color(t.c).multiplyScalar(0.62) })),
+      TREE_CELL,
     );
   });
   // kelapa & pisang
@@ -104,7 +122,7 @@ export function buildPlants(scene, layout, lamps, foliage) {
   for (let i = 0; i < 22; i++)
     pk.add(
       'palm',
-      frond(rr(2.6, 3.3), 0.16, 0.42),
+      frond(rr(2.6, 3.3), 0.16, 0.42, 5),
       0.95 + rr(-0.04, 0.04),
       6.75,
       0,
@@ -122,7 +140,7 @@ export function buildPlants(scene, layout, lamps, foliage) {
     if (d > 5.5 && (d < 11 || field(x, z, 5)) && free(x, z, 0))
       palms.push({ p: [x, 0, z], r: rnd() * 6, s: rr(0.85, 1.25) });
   }
-  placeMany(scene, pk, palms);
+  placeFar(scene, pk, palms);
   const bk = new Kit();
   for (let i = 0; i < 9; i++)
     bk.add(
@@ -144,7 +162,7 @@ export function buildPlants(scene, layout, lamps, foliage) {
         z = h.z + Math.sin(a) * rr(5, 6.6);
       if (roadD(x, z) > 3 && !inYard(x, z, 1)) bananas.push({ p: [x, 0, z], r: rnd() * 6, s: rr(0.8, 1.3) });
     }
-  placeMany(scene, bk, bananas);
+  placeFar(scene, bk, bananas);
   // semak, tumpukan jerami, sumur, gubuk sawah
   const bush = crown(20, [[0, 0.35, 0, 0.55]], 0.62),
     shrubs = [];
@@ -170,11 +188,17 @@ export function buildPlants(scene, layout, lamps, foliage) {
   }
   // jalan masuk ke halaman tetap bersih, tidak ada semak di depan maskot
   const onPath = ({ p: [x, , z] }) => Math.abs(x) < 2.4 && z > 12 && z < 34;
-  inst(
+  instGrid(
     scene,
     bush,
-    leafM,
+    farLeaf,
     shrubs.filter((q) => !onPath(q)),
+    TREE_CELL,
   );
-  return { trunks };
+  // Tajuk lengkap hanya untuk petak pohon yang dekat dengan kamera
+  function updateTrees(camera) {
+    for (const { mesh, detailed, simple, bounds } of crowns)
+      mesh.geometry = bounds.distanceToPoint(camera.position) < DETAIL_DISTANCE ? detailed : simple;
+  }
+  return { trunks, updateTrees };
 }

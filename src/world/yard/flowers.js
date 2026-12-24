@@ -1,5 +1,19 @@
 // Bedeng bunga di depan dan samping greenhouse, dan rumput halaman.
-import { THREE, rnd, rr, any, plain, box, cyl, ball, Kit, place, inst, mergeGeometries } from '../kit.js';
+import {
+  THREE,
+  rnd,
+  rr,
+  any,
+  plain,
+  box,
+  cyl,
+  ball,
+  Kit,
+  place,
+  inst,
+  instGrid,
+  mergeGeometries,
+} from '../kit.js';
 import { yard } from '../village/layout.js';
 import { GH } from './greenhouse.js';
 
@@ -99,7 +113,7 @@ export function buildFlowers(scene, near, bushG, foli) {
   near.add(
     place(scene, bk),
     inst(scene, cyl(0.012, 0.016, 1, 4), plain('#4d8a42', {}, {}), stem),
-    inst(scene, bushG, foli, bushes),
+    ...instGrid(scene, bushG, foli, bushes, 8),
   );
   const pm = plain('#fff', { side: THREE.DoubleSide, roughness: 0.6 }, { top: 2.6 });
   [daisy, cup, rose].forEach((g, i) => near.add(inst(scene, g, pm, d[i])));
@@ -146,8 +160,14 @@ export function buildLawn(scene, near) {
       c: any(['#5f8f42', '#6d9c4a', '#4d7c3a', '#7da552']),
     });
   }
-  const lawnI = inst(scene, bladeG, plain('#fff', { side: THREE.DoubleSide }, { wind: 0.1 }), lawn);
-  near.add(lawnI);
+  const lawnMeshes = instGrid(
+    scene,
+    bladeG,
+    plain('#fff', { side: THREE.DoubleSide }, { wind: 0.1 }),
+    lawn,
+    12,
+  );
+  near.add(...lawnMeshes);
 
-  return lawnI;
+  return lawnMeshes;
 }

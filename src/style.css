@@ -233,3 +233,7 @@ button {
 #fallback li {
   margin-bottom: 16px;
 }
+
+.warming > :not(#load) {
+  visibility: hidden !important;
+}

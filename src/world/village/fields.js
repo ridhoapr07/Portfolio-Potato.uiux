@@ -11,7 +11,8 @@ import {
   ball,
   Kit,
   inst,
-  placeMany,
+  placeFar,
+  farMaterial,
   mergeGeometries,
 } from '../kit.js';
 import { FIELDS } from './layout.js';
@@ -41,9 +42,9 @@ export function buildFields(scene, layout) {
         hay.push({ p: [X, 0, Z], r: a, s: rr(0.8, 1.3) });
     }
   });
-  placeMany(scene, hk, hay);
+  placeFar(scene, hk, hay);
   const huts = FIELDS.map(([x, z]) => ({ p: [x + rr(-3, 3), 0, z + rr(-3, 3)], r: rr(-0.5, 0.5) }));
-  placeMany(scene, hut, huts);
+  placeFar(scene, hut, huts);
   huts.forEach((h) => addLight(h.p[0], h.p[2], 6.5, 0.7));
   // rumpun padi
   const rice = [],
@@ -62,7 +63,12 @@ export function buildFields(scene, layout) {
     if (Math.hypot(X, Z) < 122 && field(X, Z, -1.5))
       rice.push({ p: [X, 0, Z], r: rnd() * 6, s: rr(0.7, 1.2), c: any(['#7fa548', '#93ad4d', '#6b9440']) });
   }
-  const riceI = inst(scene, tuft, plain('#fff', { side: THREE.DoubleSide }, { wind: 0.06 }), rice);
+  const riceI = inst(
+    scene,
+    tuft,
+    farMaterial(plain('#fff', { side: THREE.DoubleSide }, { wind: 0.06 })),
+    rice,
+  );
   // pagar bambu di beberapa rumah
   const fence = [];
   homes.forEach((h, i) => {
@@ -81,6 +87,6 @@ export function buildFields(scene, layout) {
   fk.add('pale', box(0.05, 0.08, 1.12), 0, 0.1, 0).add('pale', box(0.05, 0.08, 1.12), 0, -0.2, 0);
   for (let j = 0; j < 4; j++)
     fk.add('pale', cyl(0.045, 0.045, 0.9 + (j % 2) * 0.1, 5), 0, 0, -0.42 + j * 0.28);
-  placeMany(scene, fk, fence);
+  placeFar(scene, fk, fence);
   return { rice: riceI };
 }
