@@ -4,6 +4,12 @@ Portfolio interaktif 3D milik Ridho: desa di malam hari, sebuah greenhouse, dan 
 
 Alurnya: **desa dari atas → halaman greenhouse → masuk greenhouse → pilih kentang → proyek tampil di laptop.**
 
+## Website online
+
+Alamatnya: **https://ridhoapr07.github.io/Portfolio-Potato.uiux/**
+
+Setiap perubahan yang masuk ke `main` dipublikasikan otomatis, biasanya dalam beberapa menit. Prosesnya bisa dilihat di tab **Actions**.
+
 ## Menjalankan di komputer sendiri
 
 Butuh [Node.js](https://nodejs.org) versi 22.12 atau lebih baru. Buka folder ini di VS Code, buka Terminal, lalu:
