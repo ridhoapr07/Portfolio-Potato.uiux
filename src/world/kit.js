@@ -5,6 +5,14 @@ let seed = 23;
 export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
   rr = (a, b) => a + (b - a) * rnd(),
   any = (a) => a[Math.floor(rnd() * a.length)];
+// Menjalankan fn dengan deret acak sendiri, supaya susunan desa yang lain tidak ikut berubah
+export const withSeed = (value, fn) => {
+  const saved = seed;
+  seed = value;
+  const result = fn();
+  seed = saved;
+  return result;
+};
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const paint = (w, h, fn, o = {}) => {
   const c = document.createElement('canvas');
@@ -54,8 +62,11 @@ export function bakeLights() {
   );
   U.uL.value.flipY = false;
 }
+const NO_LAMPS = THREE.ShaderChunk.lights_fragment_begin.replaceAll('NUM_POINT_LIGHTS', '0');
 // o.wind: bergoyang; o.soft: kulit lembut maskot; o.ground/o.water: detail prosedural; o.top: seberapa tinggi cahaya naik
+// o.far: untuk benda di luar halaman; lampu halaman tidak dihitung karena cahayanya sudah ada di peta cahaya
 export function lit(m, o = {}) {
+  m.userData.lit = o;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
@@ -82,6 +93,7 @@ export function lit(m, o = {}) {
         #endif
         vWP = (modelMatrix * wq).xyz;`,
       );
+    if (o.far) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', NO_LAMPS);
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
@@ -450,10 +462,33 @@ export const inst = (scene, geo, mat, list, shadow = false) => {
   });
   I.castShadow = shadow;
   I.receiveShadow = shadow;
-  I.frustumCulled = false;
   scene.add(I);
   return I;
 };
+// Seperti inst, tapi dibagi per petak supaya petak di luar layar tidak ikut digambar
+export const instGrid = (scene, geo, mat, list, cell) => {
+  const cells = new Map();
+  for (const q of list) {
+    const key = `${Math.floor(q.p[0] / cell)},${Math.floor(q.p[2] / cell)}`;
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(q);
+  }
+  return [...cells.values()].map((group) => inst(scene, geo, mat, group));
+};
+// Versi ringan sebuah material untuk benda di luar halaman, yang selalu terlihat dari jauh
+const farMaterials = new Map();
+export const farMaterial = (m) => {
+  if (m.isMeshBasicMaterial) return m;
+  if (!farMaterials.has(m)) {
+    const { map, side, alphaTest } = m;
+    const color = m.color.clone().multiplyScalar(1 - (m.metalness ?? 0));
+    const far = new THREE.MeshLambertMaterial({ map, side, alphaTest, color });
+    farMaterials.set(m, lit(far, { ...m.userData.lit, far: 1 }));
+  }
+  return farMaterials.get(m);
+};
+export const placeFar = (scene, kit, list) =>
+  placeMany(scene, { build: () => kit.build().map((p) => ({ ...p, mat: farMaterial(p.mat) })) }, list);
 export const placeMany = (scene, kit, list, shadow) =>
   kit.build().map((p) =>
     inst(

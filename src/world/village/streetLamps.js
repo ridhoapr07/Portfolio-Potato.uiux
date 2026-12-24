@@ -1,5 +1,5 @@
 // Lampu jalan di sepanjang semua jalan desa.
-import { V, addLight, box, cyl, ball, Kit, placeMany } from '../kit.js';
+import { V, addLight, box, cyl, ball, Kit, placeFar } from '../kit.js';
 
 export function buildStreetLamps(scene, layout) {
   const { roads: rc, inYard, wetD, homes } = layout;
@@ -33,7 +33,7 @@ export function buildStreetLamps(scene, layout) {
     .add('iron', cyl(0.03, 0.26, 0.2, 8), 0.85, 3.18, 0)
     .add('bulb', ball(0.17, 10), 0.85, 2.95, 0)
     .add('iron', cyl(0.2, 0.2, 0.05, 8), 0.85, 2.75, 0);
-  placeMany(
+  placeFar(
     scene,
     lk,
     lamps.map((l) => ({ p: [l.x, 0, l.z], r: l.r })),

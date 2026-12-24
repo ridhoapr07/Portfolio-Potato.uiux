@@ -29,15 +29,31 @@ function addLights(scene) {
   lamp('#ffbf78', 20, 14, 2.8, 3.6, 9.5); // jalan setapak
   lamp('#ffa655', 9, 10, 10.8, 2.5, 3); // rumah utama
   lamp('#ffa655', 7, 9, -10.6, 2.3, -1.2); // kandang ayam
-  return moon;
+}
+
+// Tingkat kualitas, dari yang paling tajam. pixels = jumlah piksel maksimum yang digambar.
+const QUALITY = [
+  { pixels: 2.6e6, msaa: 4, glow: true },
+  { pixels: 1.5e6, msaa: 4, glow: true },
+  { pixels: 1.0e6, msaa: 2, glow: true },
+  { pixels: 0.7e6, msaa: 2, glow: true },
+  { pixels: 0.5e6, msaa: 0, glow: false },
+];
+
+// GPU yang menyatu dengan prosesor (umum di laptop dan HP) langsung mulai satu tingkat lebih ringan
+function isSharedGpu(renderer) {
+  const gl = renderer.getContext(),
+    info = gl.getExtension('WEBGL_debug_renderer_info'),
+    name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+  return /Intel(?!.*Arc)|Radeon(\(TM\))? (Vega \d+ )?Graphics|Mali|Adreno|PowerVR|SwiftShader/i.test(name);
 }
 
 export function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog('#070b1c', 60, 260);
@@ -50,49 +66,80 @@ export function createStage(canvas) {
     new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }),
   );
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.55, 1);
+  // Satu piksel pantulan yang luar biasa terang bisa memutihkan seluruh layar lewat bloom, jadi dibatasi
+  const highPass = bloom.materialHighPassFilter;
+  highPass.fragmentShader = highPass.fragmentShader.replace(
+    'vec4 texel = texture2D( tDiffuse, vUv );',
+    'vec4 texel = clamp( texture2D( tDiffuse, vUv ), 0.0, 20.0 );',
+  );
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
-  const moon = addLights(scene);
+  addLights(scene);
 
   const size = { width: 0, height: 0 };
+  let level = isSharedGpu(renderer) ? 1 : 0;
+  function applyQuality() {
+    const { pixels, msaa, glow } = QUALITY[level],
+      { width, height } = size,
+      ratio = Math.min(devicePixelRatio, 2, Math.sqrt(pixels / (width * height)));
+    for (const target of [composer.renderTarget1, composer.renderTarget2]) {
+      if (target.samples === msaa) continue;
+      target.samples = msaa;
+      target.dispose();
+    }
+    bloom.enabled = glow;
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(width, height, false);
+    composer.setPixelRatio(ratio);
+    composer.setSize(width, height);
+  }
   function resize(width, height) {
     if (!width || !height) return;
     Object.assign(size, { width, height });
-    renderer.setSize(width, height, false);
-    composer.setPixelRatio(renderer.getPixelRatio());
-    composer.setSize(width, height);
+    applyQuality();
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
 
-  // Turunkan ketajaman bertahap kalau rata-rata 50 frame terlalu lambat
-  let total = 0,
-    frames = 0,
-    level = 0;
+  // Turunkan ketajaman selangkah kalau mayoritas frame terlalu lambat. Median dipakai supaya
+  // satu frame yang tersendat tidak dihitung.
+  let samples = [],
+    settling = 0;
   function adaptQuality(ms) {
-    if (ms > 400 || document.hidden || level === 3) return;
-    total += ms;
-    if (++frames < 50) return;
-    const average = total / frames;
-    total = frames = 0;
-    if (average <= 30) return;
-    level++;
-    renderer.setPixelRatio([0, Math.min(devicePixelRatio, 1.25), 1, 0.8][level]);
-    if (level === 3) bloom.enabled = false;
-    resize(size.width, size.height);
+    if (ms > 400 || document.hidden || level === QUALITY.length - 1) return;
+    if (settling > 0) return void settling--;
+    samples.push(ms);
+    if (samples.length < 24) return;
+    const median = samples.sort((a, b) => a - b)[12];
+    samples = [];
+    if (median <= 22) return;
+    level = Math.min(QUALITY.length - 1, level + (median > 45 ? 2 : 1));
+    settling = 6;
+    applyQuality();
   }
 
+  // Siapkan semua shader sebelum adegan ditampilkan, supaya tidak tersendat di tengah animasi
+  async function compile() {
+    renderer.setRenderTarget(composer.renderTarget1);
+    const ready = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    await ready;
+  }
+
+  let frame = 0;
   return {
     renderer,
     scene,
     camera,
     resize,
+    compile,
     adaptQuality,
     render(cameraHeight) {
       scene.fog.near = 34 + cameraHeight * 1.25;
       scene.fog.far = 190 + cameraHeight * 1.6;
-      moon.castShadow = cameraHeight < 60;
+      // Bayangan tidak terlihat dari atas, dan cukup diperbarui setiap dua frame
+      if (cameraHeight < 60 && frame++ % 2 === 0) renderer.shadowMap.needsUpdate = true;
       composer.render();
     },
   };

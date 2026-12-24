@@ -15,7 +15,8 @@ import { PROJECTS, SITE } from './content.js';
 
 const MAX_PROJECTS = 6;
 // Kamera di atas ketinggian ini tidak melihat rumput dan batang pohon, jadi tidak digambar
-const HIGH = 110;
+const HIGH = 110,
+  TOP = 150;
 // Beri browser waktu untuk menampilkan teks loading sebelum pekerjaan berat berikutnya
 const breathe = () => new Promise((r) => setTimeout(r, 30));
 
@@ -70,7 +71,9 @@ export async function startExperience(setStatus) {
 
   // ---------- setiap frame ----------
   const point = new THREE.Vector3();
-  let time = 0;
+  const tinyFromAbove = [mascot.actor, ...yard.spuds.map((s) => s.g), ...yard.hens.map((h) => h.g)];
+  let time = 0,
+    startDrawn = 0;
 
   function updatePotatoes() {
     yard.spuds.forEach((spud, i) => {
@@ -96,10 +99,17 @@ export async function startExperience(setStatus) {
     smoke.update(time, camera);
     rig.update(dt, time, { ...state, pointer });
     if (!state.busy && state.stage === 'dalam') hud.placeTags(tagPoints());
-    if (!state.busy && state.stage === 'desa') hud.animateStart(time);
+    // Rumput di tombol cukup digambar 12 kali per detik
+    if (!state.busy && state.stage === 'desa' && time - startDrawn > 1 / 12) {
+      startDrawn = time;
+      hud.animateStart(time);
+    }
 
     const height = camera.position.y;
-    yard.lawn.visible = height < HIGH;
+    yard.lawn.forEach((patch) => (patch.visible = height < HIGH));
+    // Dari puncak eagle shot, maskot, kentang, dan ayam lebih kecil dari beberapa piksel
+    for (const small of tinyFromAbove) small.visible = height < TOP;
+    village.updateTrees(camera);
     village.trunks.forEach((trunk) => (trunk.visible = height < HIGH));
     village.rice.visible = height > 25;
     glows.update(height);
@@ -112,8 +122,19 @@ export async function startExperience(setStatus) {
     stage.resize(main.clientWidth, main.clientHeight);
     tour.reframe();
   };
+  // Pemanasan: siapkan shader, lalu gambar tiap adegan sekali dalam ukuran kecil selagi masih loading.
+  // Tanpa ini, pekerjaan itu terjadi di tengah animasi dan membuatnya patah-patah.
+  main.classList.add('warming');
+  stage.resize(main.clientWidth, main.clientHeight);
+  await stage.compile();
+  stage.resize(320, 180);
+  for (const name of ['halaman', 'dalam', 'laptop', 'desa']) {
+    actions.jump(name);
+    step(0);
+    await breathe();
+  }
   resize();
-  actions.jump('desa');
+  main.classList.remove('warming');
   new ResizeObserver(resize).observe(main);
 
   let last = performance.now();

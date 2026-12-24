@@ -1,5 +1,5 @@
 // Empat tipe rumah desa, beserta cahaya jendela dan titik asap cerobongnya.
-import { V, rr, any, addLight, box, cyl, ball, tri, Kit, placeMany } from '../kit.js';
+import { V, rr, any, addLight, box, cyl, ball, tri, Kit, placeFar } from '../kit.js';
 
 export function buildHouses(scene, { homes }) {
   const kits = [0, 1, 2, 3].map((v) => {
@@ -62,7 +62,7 @@ export function buildHouses(scene, { homes }) {
     return c;
   });
   kits.forEach((kit, v) =>
-    placeMany(
+    placeFar(
       scene,
       kit,
       homes
